@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../providers/detail_provider.dart';
 
 class PtDetailScreen extends ConsumerWidget {
@@ -14,6 +15,7 @@ class PtDetailScreen extends ConsumerWidget {
     final dosenCountAsync = ref.watch(ptJumlahDosenProvider(idPt));
 
     return Scaffold(
+      backgroundColor: context.surfaceColor,
       body: detailAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => _ErrorView(
@@ -27,18 +29,25 @@ class PtDetailScreen extends ConsumerWidget {
         ),
         data: (json) {
           final data = json['data'] as Map<String, dynamic>? ?? {};
+          final shortName = data['nm_singkat']?.toString() ?? data['nama_singkat']?.toString() ?? '';
+
           return CustomScrollView(
             slivers: [
               SliverAppBar(
-                expandedHeight: 180,
+                expandedHeight: 160,
                 pinned: true,
-                flexibleSpace: FlexibleSpaceBar(
-                  title: Text(
-                    data['nm_singkat']?.toString() ?? data['nama_singkat']?.toString() ?? '',
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                backgroundColor: context.surfaceElevatedColor,
+                title: Text(
+                  shortName.isNotEmpty ? shortName : 'Detail Kampus',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: context.textPrimaryColor,
                   ),
+                ),
+                flexibleSpace: FlexibleSpaceBar(
                   background: Container(
-                    color: Theme.of(context).colorScheme.primaryContainer,
+                    color: context.accentMutedColor,
                     child: Center(
                       child: Image.network(
                         'https://api-pddikti.kemdiktisaintek.go.id/pt/logo/$idPt',
@@ -47,13 +56,13 @@ class PtDetailScreen extends ConsumerWidget {
                           'Host': 'api-pddikti.kemdiktisaintek.go.id',
                           'Origin': 'https://pddikti.kemdiktisaintek.go.id',
                           'Referer': 'https://pddikti.kemdiktisaintek.go.id/',
-                          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+                          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
                         },
-                        height: 80,
+                        height: 72,
                         errorBuilder: (_, __, ___) => Icon(
                           Icons.account_balance,
-                          size: 64,
-                          color: Theme.of(context).colorScheme.onPrimaryContainer,
+                          size: 56,
+                          color: context.accentColor,
                         ),
                       ),
                     ),
@@ -61,43 +70,101 @@ class PtDetailScreen extends ConsumerWidget {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
-                    Text(data['nama_pt']?.toString() ?? '', style: Theme.of(context).textTheme.titleLarge),
+                    Text(
+                      data['nama_pt']?.toString() ?? '',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                        color: context.textPrimaryColor,
+                      ),
+                    ),
                     const SizedBox(height: 4),
-                    Text(data['kode_pt']?.toString() ?? '', style: Theme.of(context).textTheme.bodySmall),
+                    Text(
+                      'Kode PT: ${data['kode_pt']?.toString() ?? '-'}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: context.textMutedColor,
+                      ),
+                    ),
                     const SizedBox(height: 16),
-                    _InfoCard(items: [
-                      _InfoItem('Bentuk PT', data['kelompok']?.toString() ?? '-'),
-                      _InfoItem('Status', data['status_pt']?.toString() ?? '-'),
-                      _InfoItem('Akreditasi', data['akreditasi_pt']?.toString() ?? '-'),
-                      _InfoItem('Provinsi', data['provinsi_pt']?.toString() ?? '-'),
-                      _InfoItem('Kabupaten/Kota', data['kab_kota_pt']?.toString() ?? '-'),
-                      _InfoItem('Alamat', data['alamat']?.toString() ?? '-'),
-                      _InfoItem('Telepon', data['no_tel']?.toString() ?? '-'),
-                      _InfoItem('Website', data['website']?.toString() ?? '-'),
-                      _InfoItem('Email', data['email']?.toString() ?? '-'),
-                    ]),
+
+                    // ─── Statistics Grid ───
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _StatBox(
+                            label: 'Program studi',
+                            value: prodiCountAsync.when(
+                              data: (j) => (j['data']?['jumlah_prodi'] ?? j['jumlah_prodi'] ?? '-').toString(),
+                              loading: () => '...',
+                              error: (_, __) => '-',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _StatBox(
+                            label: 'Mahasiswa',
+                            value: mhsCountAsync.when(
+                              data: (j) => (j['data']?['jumlah_mahasiswa'] ?? j['jumlah_mahasiswa'] ?? '-').toString(),
+                              loading: () => '...',
+                              error: (_, __) => '-',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _StatBox(
+                            label: 'Dosen',
+                            value: dosenCountAsync.when(
+                              data: (j) => (j['data']?['jumlah_dosen'] ?? j['jumlah_dosen'] ?? '-').toString(),
+                              loading: () => '...',
+                              error: (_, __) => '-',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+
                     const SizedBox(height: 16),
-                    const _SectionTitle('Statistik'),
-                    _InfoCard(items: [
-                      _InfoItem('Jumlah Program Studi', prodiCountAsync.when(
-                        data: (json) => (json['data']?['jumlah_prodi'] ?? json['jumlah_prodi'] ?? '-').toString(),
-                        loading: () => '...',
-                        error: (_, __) => '-',
-                      )),
-                      _InfoItem('Jumlah Mahasiswa', mhsCountAsync.when(
-                        data: (json) => (json['data']?['jumlah_mahasiswa'] ?? json['jumlah_mahasiswa'] ?? '-').toString(),
-                        loading: () => '...',
-                        error: (_, __) => '-',
-                      )),
-                      _InfoItem('Jumlah Dosen', dosenCountAsync.when(
-                        data: (json) => (json['data']?['jumlah_dosen'] ?? json['jumlah_dosen'] ?? '-').toString(),
-                        loading: () => '...',
-                        error: (_, __) => '-',
-                      )),
-                    ]),
+
+                    // ─── Details List ───
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: context.surfaceElevatedColor,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: context.borderColor),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Profil perguruan tinggi',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                              color: context.textPrimaryColor,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          _InfoRow(label: 'Bentuk perguruan tinggi', value: data['kelompok']?.toString() ?? '-'),
+                          _InfoRow(label: 'Status kelembagaan', value: data['status_pt']?.toString() ?? '-'),
+                          _InfoRow(label: 'Akreditasi institusi', value: data['akreditasi_pt']?.toString() ?? '-'),
+                          _InfoRow(label: 'Provinsi', value: data['provinsi_pt']?.toString() ?? '-'),
+                          _InfoRow(label: 'Kota / Kabupaten', value: data['kab_kota_pt']?.toString() ?? '-'),
+                          _InfoRow(label: 'Alamat resmi', value: data['alamat']?.toString() ?? '-'),
+                          _InfoRow(label: 'Nomor telepon', value: data['no_tel']?.toString() ?? '-'),
+                          _InfoRow(label: 'Website', value: data['website']?.toString() ?? '-'),
+                          _InfoRow(label: 'Email', value: data['email']?.toString() ?? '-'),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
                   ]),
                 ),
               ),
@@ -109,57 +176,77 @@ class PtDetailScreen extends ConsumerWidget {
   }
 }
 
-class _InfoCard extends StatelessWidget {
-  final List<_InfoItem> items;
-  const _InfoCard({required this.items});
-
-  @override
-  Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: items.map((item) => _InfoRow(item: item)).toList(),
-          ),
-        ),
-      );
-}
-
-class _InfoItem {
+class _StatBox extends StatelessWidget {
   final String label;
   final String value;
-  const _InfoItem(this.label, this.value);
+  const _StatBox({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      decoration: BoxDecoration(
+        color: context.surfaceElevatedColor,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: context.borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: context.accentColor,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10.5,
+              color: context.textMutedColor,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _InfoRow extends StatelessWidget {
-  final _InfoItem item;
-  const _InfoRow({required this.item});
+  final String label;
+  final String value;
+  const _InfoRow({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              width: 120,
-              child: Text(item.label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey)),
+              width: 140,
+              child: Text(
+                label,
+                style: TextStyle(color: context.textMutedColor, fontSize: 12.5),
+              ),
             ),
             Expanded(
-              child: Text(item.value.isNotEmpty ? item.value : '-', style: Theme.of(context).textTheme.bodyMedium),
+              child: Text(
+                value.isNotEmpty ? value : '-',
+                style: TextStyle(
+                  color: context.textPrimaryColor,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ],
         ),
-      );
-}
-
-class _SectionTitle extends StatelessWidget {
-  final String title;
-  const _SectionTitle(this.title);
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
       );
 }
 
@@ -175,11 +262,18 @@ class _ErrorView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.cloud_off, size: 64, color: Colors.grey),
+              Icon(Icons.cloud_off, size: 48, color: context.textMutedColor),
+              const SizedBox(height: 12),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: context.textMutedColor),
+              ),
               const SizedBox(height: 16),
-              Text(message, textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              FilledButton.tonal(onPressed: onRetry, child: const Text('Coba Lagi')),
+              FilledButton.tonal(
+                onPressed: onRetry,
+                child: const Text('Coba Lagi'),
+              ),
             ],
           ),
         ),

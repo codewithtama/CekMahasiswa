@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/theme/theme_provider.dart';
 import '../../../home/presentation/providers/consent_provider.dart';
 import '../../../search/presentation/providers/search_history_provider.dart';
@@ -13,20 +14,27 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
     final searchHistory = ref.watch(searchHistoryProvider);
-    final theme = Theme.of(context);
     final showIcons = MediaQuery.of(context).size.width > 340;
 
     return Scaffold(
+      backgroundColor: context.surfaceColor,
       appBar: AppBar(
-        title: const Text('Pengaturan', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(
+          'Pengaturan',
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 17,
+            color: context.textPrimaryColor,
+          ),
+        ),
         centerTitle: false,
         elevation: 0,
       ),
       body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         children: [
           // ─── Theme Section ───
-          const _SectionLabel('Tampilan'),
+          const _SectionLabel('Tampilan antarmuka'),
           _SettingsCard(
             children: [
               Padding(
@@ -36,15 +44,23 @@ class SettingsScreen extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        _IconBadge(Icons.palette_outlined, color: Colors.indigo.shade400),
+                        _IconBadge(Icons.palette_outlined, color: context.accentColor),
                         const SizedBox(width: 12),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Tema Aplikasi', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                            Text(
+                              'Tema aplikasi',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13.5,
+                                color: context.textPrimaryColor,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
                             Text(
                               _themeModeLabel(themeMode),
-                              style: TextStyle(fontSize: 11, color: theme.colorScheme.primary),
+                              style: TextStyle(fontSize: 11.5, color: context.textMutedColor),
                             ),
                           ],
                         ),
@@ -58,20 +74,24 @@ class SettingsScreen extends ConsumerWidget {
                           ButtonSegment<ThemeMode>(
                             value: ThemeMode.system,
                             icon: showIcons ? const Icon(Icons.brightness_auto, size: 16) : null,
-                            label: const Text('Otomatis', style: TextStyle(fontSize: 11)),
+                            label: const Text('Sistem', style: TextStyle(fontSize: 11.5)),
                           ),
                           ButtonSegment<ThemeMode>(
                             value: ThemeMode.light,
-                            icon: showIcons ? const Icon(Icons.light_mode, size: 16) : null,
-                            label: const Text('Terang', style: TextStyle(fontSize: 11)),
+                            icon: showIcons ? const Icon(Icons.light_mode_outlined, size: 16) : null,
+                            label: const Text('Terang', style: TextStyle(fontSize: 11.5)),
                           ),
                           ButtonSegment<ThemeMode>(
                             value: ThemeMode.dark,
-                            icon: showIcons ? const Icon(Icons.dark_mode, size: 16) : null,
-                            label: const Text('Gelap', style: TextStyle(fontSize: 11)),
+                            icon: showIcons ? const Icon(Icons.dark_mode_outlined, size: 16) : null,
+                            label: const Text('Gelap', style: TextStyle(fontSize: 11.5)),
                           ),
                         ],
                         selected: {themeMode},
+                        style: SegmentedButton.styleFrom(
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          side: BorderSide(color: context.borderColor),
+                        ),
                         onSelectionChanged: (s) {
                           HapticFeedback.lightImpact();
                           ref.read(themeModeProvider.notifier).setThemeMode(s.first);
@@ -84,19 +104,19 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
 
           // ─── Data & Privacy Section ───
-          const _SectionLabel('Data & Privasi'),
+          const _SectionLabel('Data dan privasi'),
           _SettingsCard(
             children: [
               _SettingsTile(
-                icon: Icons.manage_search,
-                iconColor: Colors.blue.shade500,
-                title: 'Riwayat Pencarian',
+                icon: Icons.history,
+                iconColor: context.accentColor,
+                title: 'Riwayat pencarian',
                 subtitle: searchHistory.isEmpty
-                    ? 'Kosong'
-                    : '${searchHistory.length} kata kunci tersimpan',
+                    ? 'Belum ada data tersimpan'
+                    : '${searchHistory.length} kata kunci tersimpan di perangkat',
                 trailing: searchHistory.isEmpty
                     ? null
                     : _CountBadge(searchHistory.length),
@@ -104,26 +124,27 @@ class SettingsScreen extends ConsumerWidget {
                     ? null
                     : () => _showClearHistoryDialog(context, ref),
               ),
-              const _Divider(),
+              Divider(height: 1, thickness: 1, color: context.borderColor),
               _SettingsTile(
                 icon: Icons.verified_user_outlined,
-                iconColor: Colors.green.shade600,
+                iconColor: AppTokens.statusSuccess,
                 title: 'Persetujuan UU PDP',
-                subtitle: 'Status: Disetujui',
+                subtitle: 'Izin pengolahan data publik aktif',
                 trailing: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: Colors.green.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.green.withValues(alpha: 0.4), width: 0.5),
+                    color: context.isDark
+                        ? AppTokens.statusSuccessBgDark
+                        : AppTokens.statusSuccessBgLight,
+                    borderRadius: BorderRadius.circular(6),
                   ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      CircleAvatar(radius: 3, backgroundColor: Colors.green),
-                      SizedBox(width: 4),
-                      Text('Aktif', style: TextStyle(color: Colors.green, fontSize: 10, fontWeight: FontWeight.bold)),
-                    ],
+                  child: const Text(
+                    'Disetujui',
+                    style: TextStyle(
+                      color: AppTokens.statusSuccess,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 onTap: () => _showRevokeConsentDialog(context, ref),
@@ -131,45 +152,50 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
 
           // ─── Tentang Section ───
-          const _SectionLabel('Tentang Aplikasi'),
+          const _SectionLabel('Tentang aplikasi'),
           _SettingsCard(
             children: [
-
               _SettingsTile(
-                icon: Icons.tag,
-                iconColor: Colors.purple.shade400,
-                title: 'Versi Aplikasi',
-                subtitle: 'PDDikti Explorer',
+                icon: Icons.info_outline,
+                iconColor: context.textMutedColor,
+                title: 'Versi aplikasi',
+                subtitle: 'PDDikti Explorer v1.0.0 (Build 1)',
                 trailing: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                   decoration: BoxDecoration(
-                    color: Colors.purple.withValues(alpha: 0.1),
+                    color: context.accentMutedColor,
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: const Text('v1.0.0', style: TextStyle(color: Colors.purple, fontSize: 11, fontWeight: FontWeight.w600)),
+                  child: Text(
+                    'Stabil',
+                    style: TextStyle(
+                      color: context.accentColor,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
                 onTap: null,
               ),
-
             ],
           ),
 
-          const SizedBox(height: 32),
+          const SizedBox(height: 24),
 
           // ─── Danger Zone ───
-          const _SectionLabel('Zona Bahaya', danger: true),
+          const _SectionLabel('Zona tindakan penting', danger: true),
           _SettingsCard(
             children: [
               _SettingsTile(
                 icon: Icons.logout,
-                iconColor: Colors.red.shade400,
-                title: 'Tarik Persetujuan & Keluar',
-                subtitle: 'Membatalkan izin UU PDP dan menutup akses aplikasi.',
-                trailing: const Icon(Icons.chevron_right, size: 18, color: Colors.red),
-                titleColor: Colors.red,
+                iconColor: AppTokens.statusDanger,
+                title: 'Tarik persetujuan dan keluar',
+                subtitle: 'Membatalkan izin UU PDP dan menutup sesi aplikasi.',
+                trailing: Icon(Icons.chevron_right, size: 16, color: context.textMutedColor),
+                titleColor: AppTokens.statusDanger,
                 onTap: () => _showRevokeConsentDialog(context, ref),
               ),
             ],
@@ -180,21 +206,19 @@ class SettingsScreen extends ConsumerWidget {
           // ─── Brand Showcase ───
           const _BrandShowcase(),
 
-          const SizedBox(height: 32),
+          const SizedBox(height: 24),
 
-          // ─── Footer ───
           Center(
-            child: Column(
-              children: [
-                Text(
-                  'PDDikti Explorer',
-                  style: TextStyle(color: theme.colorScheme.onSurface.withValues(alpha: 0.3), fontSize: 11, fontWeight: FontWeight.bold),
-                ),
-
-              ],
+            child: Text(
+              'PDDikti Kemendiktisaintek RI',
+              style: TextStyle(
+                color: context.textMutedColor,
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
         ],
       ),
     );
@@ -202,9 +226,9 @@ class SettingsScreen extends ConsumerWidget {
 
   String _themeModeLabel(ThemeMode mode) {
     return switch (mode) {
-      ThemeMode.system => 'Mengikuti sistem perangkat',
-      ThemeMode.light => 'Tema terang aktif',
-      ThemeMode.dark => 'Tema gelap aktif',
+      ThemeMode.system => 'Mengikuti setelan sistem perangkat',
+      ThemeMode.light => 'Mode terang aktif',
+      ThemeMode.dark => 'Mode gelap aktif',
     };
   }
 
@@ -212,12 +236,31 @@ class SettingsScreen extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Hapus Riwayat?', style: TextStyle(fontWeight: FontWeight.bold)),
-        content: const Text('Seluruh kata kunci pencarian terakhir Anda akan dihapus secara permanen dari perangkat ini.'),
+        backgroundColor: context.surfaceElevatedColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: context.borderColor),
+        ),
+        title: Text(
+          'Hapus riwayat pencarian?',
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 16,
+            color: context.textPrimaryColor,
+          ),
+        ),
+        content: Text(
+          'Seluruh kata kunci pencarian yang tersimpan pada perangkat ini akan dihapus permanen.',
+          style: TextStyle(
+            fontSize: 13,
+            color: context.textMutedColor,
+            height: 1.4,
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
+            child: Text('Batal', style: TextStyle(color: context.textMutedColor)),
           ),
           FilledButton(
             onPressed: () {
@@ -225,15 +268,18 @@ class SettingsScreen extends ConsumerWidget {
               Navigator.pop(ctx);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: const Text('Riwayat pencarian berhasil dihapus'),
+                  content: const Text('Riwayat pencarian berhasil dibersihkan'),
                   behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   duration: const Duration(seconds: 2),
                 ),
               );
             },
-            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
-            child: const Text('Hapus Semua'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTokens.statusDanger,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+            child: const Text('Hapus'),
           ),
         ],
       ),
@@ -244,15 +290,32 @@ class SettingsScreen extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 36),
-        title: const Text('Tarik Persetujuan?', style: TextStyle(fontWeight: FontWeight.bold)),
-        content: const Text(
-          'Dengan menarik persetujuan pengolahan data pribadi (UU PDP), akses aplikasi akan diblokir hingga Anda menyetujui kembali ketentuan privasi saat membuka aplikasi.',
+        backgroundColor: context.surfaceElevatedColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: context.borderColor),
+        ),
+        icon: const Icon(Icons.warning_amber_rounded, color: AppTokens.statusWarning, size: 32),
+        title: Text(
+          'Tarik persetujuan data?',
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 16,
+            color: context.textPrimaryColor,
+          ),
+        ),
+        content: Text(
+          'Dengan menarik persetujuan privasi UU PDP, akses penelusuran data akan dihentikan sampai Anda menyetujui kembali ketentuan pada layar beranda.',
+          style: TextStyle(
+            fontSize: 13,
+            color: context.textMutedColor,
+            height: 1.4,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
+            child: Text('Batal', style: TextStyle(color: context.textMutedColor)),
           ),
           FilledButton(
             onPressed: () {
@@ -260,17 +323,17 @@ class SettingsScreen extends ConsumerWidget {
               Navigator.pop(ctx);
               context.go('/');
             },
-            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
-            child: const Text('Tarik & Keluar'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTokens.statusDanger,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+            child: const Text('Tarik dan Keluar'),
           ),
         ],
       ),
     );
   }
-
 }
-
-// ─── Shared component widgets ───────────────────────────────────────
 
 class _SectionLabel extends StatelessWidget {
   final String title;
@@ -279,14 +342,13 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(left: 4, bottom: 8, top: 4),
+        padding: const EdgeInsets.only(left: 2, bottom: 8, top: 4),
         child: Text(
-          title.toUpperCase(),
+          title,
           style: TextStyle(
-            color: danger ? Colors.red.shade400 : Theme.of(context).colorScheme.primary,
-            fontWeight: FontWeight.bold,
-            fontSize: 10.5,
-            letterSpacing: 1.2,
+            color: danger ? AppTokens.statusDanger : context.textPrimaryColor,
+            fontWeight: FontWeight.w700,
+            fontSize: 13,
           ),
         ),
       );
@@ -297,8 +359,12 @@ class _SettingsCard extends StatelessWidget {
   const _SettingsCard({required this.children});
 
   @override
-  Widget build(BuildContext context) => Card(
-        margin: EdgeInsets.zero,
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(
+          color: context.surfaceElevatedColor,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: context.borderColor),
+        ),
         child: Column(children: children),
       );
 }
@@ -328,15 +394,18 @@ class _SettingsTile extends StatelessWidget {
         title: Text(
           title,
           style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: titleColor,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+            color: titleColor ?? context.textPrimaryColor,
           ),
         ),
-        subtitle: Text(subtitle, style: const TextStyle(fontSize: 11)),
+        subtitle: Text(
+          subtitle,
+          style: TextStyle(fontSize: 11.5, color: context.textMutedColor),
+        ),
         trailing: trailing,
         onTap: onTap,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
       );
 }
 
@@ -347,21 +416,14 @@ class _IconBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: 36,
-        height: 36,
+        width: 34,
+        height: 34,
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(10),
+          color: color.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(8),
         ),
-        child: Icon(icon, size: 18, color: color),
+        child: Icon(icon, size: 17, color: color),
       );
-}
-
-class _Divider extends StatelessWidget {
-  const _Divider();
-
-  @override
-  Widget build(BuildContext context) => const Divider(height: 1, indent: 68, endIndent: 0);
 }
 
 class _CountBadge extends StatelessWidget {
@@ -370,69 +432,60 @@ class _CountBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(12),
+          color: context.accentMutedColor,
+          borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
           '$count',
           style: TextStyle(
-            color: Theme.of(context).colorScheme.primary,
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
+            color: context.accentColor,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
           ),
         ),
       );
 }
-
-// ─── Brand Showcase Widget ──────────────────────────────────────────
 
 class _BrandShowcase extends StatelessWidget {
   const _BrandShowcase();
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = context.isDark;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _SectionLabel('Didukung Oleh'),
-        Card(
-          margin: EdgeInsets.zero,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(
-              color: theme.dividerColor.withValues(alpha: 0.08),
-              width: 1,
-            ),
+        const _SectionLabel('Ekosistem teknologi'),
+        Container(
+          decoration: BoxDecoration(
+            color: context.surfaceElevatedColor,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: context.borderColor),
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                const _BrandLogoItem(
-                  imagePath: 'assets/images/google.png',
-                  label: 'Google',
-                  height: 28,
-                ),
-                _BrandLogoItem(
-                  imagePath: 'assets/images/github.png',
-                  label: 'GitHub',
-                  height: 28,
-                  imageColor: isDark ? Colors.white : Colors.black87,
-                ),
-                const _BrandLogoItem(
-                  imagePath: 'assets/images/android.png',
-                  label: 'Android',
-                  height: 28,
-                ),
-              ],
-            ),
+          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              const _BrandLogoItem(
+                imagePath: 'assets/images/google.png',
+                label: 'Google',
+                height: 24,
+              ),
+              _BrandLogoItem(
+                imagePath: 'assets/images/github.png',
+                label: 'GitHub',
+                height: 24,
+                imageColor: isDark ? Colors.white : Colors.black87,
+              ),
+              const _BrandLogoItem(
+                imagePath: 'assets/images/android.png',
+                label: 'Android',
+                height: 24,
+              ),
+            ],
           ),
         ),
       ],
@@ -465,8 +518,9 @@ class _BrandLogoItem extends StatelessWidget {
           return Text(
             label,
             style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
+              color: context.textMutedColor,
             ),
           );
         },
@@ -474,4 +528,3 @@ class _BrandLogoItem extends StatelessWidget {
     );
   }
 }
-
