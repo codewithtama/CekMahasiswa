@@ -85,3 +85,17 @@ flutter run
 
 ## 🔒 Catatan Keamanan & Privasi
 Aplikasi ini memanfaatkan data publik yang tersedia melalui API resmi PDDIKTI. Riwayat pencarian dan preferensi disimpan secara lokal di perangkat Anda melalui `shared_preferences` dan tidak dikirimkan ke server eksternal selain endpoint API PDDIKTI untuk pemrosesan pencarian.
+
+---
+
+<!-- AUTO-UPDATE:START -->
+**⏰ Diperbarui pada:**
+- **WIB:** Kamis, 17 Desember 2026 17:20:00 WIB
+- **WITA:** Kamis, 17 Desember 2026 18:20:00 WITA
+- **WIT:** Kamis, 17 Desember 2026 19:20:00 WIT
+
+**💡 Kutipan Inspiratif:**
+> *"First, solve the problem. Then, write the code."* — John Johnson
+
+🤝 **Jangan lupa follow:** [Instagram @tams_kaisar](https://instagram.com/tams_kaisar) • [GitHub @codewithtama](https://github.com/codewithtama)
+<!-- AUTO-UPDATE:END -->
